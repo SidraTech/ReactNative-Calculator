@@ -65,32 +65,41 @@ export default function App() {
   }, []);
 
   const safeEvaluate = (exp) => {
-    exp = exp.trim();
+  exp = exp.trim();
 
-    if (/(\d+)\^$/.test(exp)) exp = exp + '2';
-    if (exp === '' || /[+\-*/%^÷×.]$/.test(exp)) {
-      throw new Error('Incomplete expression');
-    }
+  
+  exp = exp.replace(/(\d+(\.\d+)?)\s*%/g, '($1/100)');
 
-    let e = exp
-      .replace(/÷/g, '/')
-      .replace(/×/g, '*')
-      .replace(/(\d+(\.\d+)?)%/g, '($1/100)')
-      .replace(/√\s*\(([^)]+)\)/g, 'Math.sqrt($1)')
-      .replace(/√\s*([0-9.]+)/g, 'Math.sqrt($1)');
+  if (/(\d+)\^$/.test(exp)) exp = exp + '2';
+  if (exp === '' || /[+\-*/^÷×.]$/.test(exp)) {   
+    throw new Error('Incomplete expression');
+  }
 
-    const powPattern = /(\([^\(\)]+\)|\d+(\.\d+)?)(\s*\^\s*)(\([^\(\)]+\)|\d+(\.\d+)?)/;
+  let e = exp
+    .replace(/÷/g, '/')
+    .replace(/×/g, '*')
+    .replace(/√\s*\(([^)]+)\)/g, 'Math.sqrt($1)')
+    .replace(/√\s*([0-9.]+)/g, 'Math.sqrt($1)');
 
-    let iterations = 0;
-    while (e.includes('^') && iterations < 50) {
-      const match = e.match(powPattern);
-      if (!match) break;
-      e = e.replace(powPattern, 'Math.pow($1,$4)');
-      iterations++;
-    }
+  
+  e = e.replace(/([0-9.]+)\s*([\+\-\*\/])\s*\(?([0-9.]+)\/100\)?/g, (_, a, op, b) => {
+    return `${a}${op}(${a}*${b}/100)`;
+  });
 
-    return eval(e);
-  };
+  const powPattern = /(\([^\(\)]+\)|\d+(\.\d+)?)(\s*\^\s*)(\([^\(\)]+\)|\d+(\.\d+)?)/;
+
+  let iterations = 0;
+  while (e.includes('^') && iterations < 50) {
+    const match = e.match(powPattern);
+    if (!match) break;
+    e = e.replace(powPattern, 'Math.pow($1,$4)');
+    iterations++;
+  }
+
+  return eval(e);
+};
+
+
 
   const calculate = () => {
     try {
